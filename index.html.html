@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Destiny Aura | Grand Master Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;600&display=swap" rel="stylesheet">
+    <style>
+        /* --- 1. CORE STYLING --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: #010103; color: #e2e8f0; min-height: 100vh; overflow-x: hidden; overflow-y: auto; position: relative; }
+        
+        /* MYSTIC CURSOR GLOW */
+        #cursor-glow {
+            position: fixed; top: 0; left: 0; width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(129, 140, 248, 0.2) 0%, rgba(168, 85, 247, 0.05) 40%, transparent 70%);
+            border-radius: 50%; pointer-events: none; z-index: 5;
+            transform: translate(-50%, -50%); transition: opacity 0.2s ease;
+        }
+
+        #cosmos-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; will-change: transform; }
+        .vignette { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, transparent 30%, rgba(0,0,0,0.9) 100%); z-index: 0; pointer-events: none; }
+
+        .container-wrapper { position: relative; z-index: 10; width: 100%; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 40px 20px; perspective: 1200px; }
+
+        .glass-panel {
+            background: rgba(10, 12, 20, 0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08); border-top: 1px solid rgba(255, 255, 255, 0.25); border-bottom: 1px solid rgba(0, 0, 0, 0.5);
+            border-radius: 24px; padding: 3rem; width: 100%; max-width: 680px;
+            box-shadow: 0 40px 80px -20px rgba(0,0,0, 0.95), inset 0 0 20px rgba(255,255,255,0.02);
+            transform-style: preserve-3d; transition: transform 0.1s ease-out; margin: auto;
+        }
+
+        /* GRADIENT TITLE */
+        h1 { 
+            font-family: 'Cinzel', serif; text-align: center; font-weight: 700; letter-spacing: 8px; margin-bottom: 2rem; text-transform: uppercase; 
+            background: linear-gradient(to right, #fff, #a855f7, #818cf8, #fff); background-size: 200% auto;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; 
+            text-shadow: 0 0 25px rgba(168, 85, 247, 0.4); animation: shineTitle 5s linear infinite;
+        }
+
+        /* --- INPUTS --- */
+        .input-group { margin-bottom: 1.5rem; }
+        label { display: block; margin-bottom: 0.6rem; font-size: 0.75rem; letter-spacing: 2px; color: #94a3b8; text-transform: uppercase; font-weight: 700; }
+        input, select { width: 100%; padding: 16px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; color: #f1f5f9; font-size: 1rem; outline: none; transition: 0.3s; position: relative; z-index: 20; box-shadow: inset 0 2px 5px rgba(0,0,0,0.5); }
+        input:focus, select:focus { border-color: #818cf8; background: rgba(0, 0, 0, 0.7); box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2), inset 0 2px 5px rgba(0,0,0,0.5); }
+        option { background-color: #0f172a; color: white; }
+        .date-row { display: flex; gap: 10px; } .date-row select { flex: 1; }
+
+        /* ANIMATED BUTTON */
+        .btn-reveal { 
+            width: 100%; padding: 18px; 
+            background: linear-gradient(135deg, #4f46e5, #9333ea, #4f46e5); background-size: 200% 200%;
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: white; font-weight: 700; font-size: 1rem; 
+            cursor: pointer; letter-spacing: 3px; text-transform: uppercase; margin-top: 1rem; 
+            transition: 0.3s; box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+            animation: gradientShift 5s ease infinite; position: relative; overflow: hidden;
+        }
+        .btn-reveal::after {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.15), transparent);
+            transform: rotate(45deg); animation: shine 3s infinite;
+        }
+        .btn-reveal:active { transform: scale(0.98); }
+
+        /* ACTION BUTTONS (Share & Copy) */
+        .action-row { display: flex; gap: 10px; margin-top: 2rem; }
+        .btn-action { 
+            flex: 1; padding: 15px; background: rgba(255, 255, 255, 0.05); 
+            border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; 
+            color: #cbd5e1; font-weight: 600; font-size: 0.85rem; cursor: pointer; 
+            letter-spacing: 1px; text-transform: uppercase; display: flex; 
+            align-items: center; justify-content: center; gap: 8px; transition: 0.3s; 
+        }
+        .btn-action:hover { background: rgba(255, 255, 255, 0.15); color: white; box-shadow: 0 0 15px rgba(255,255,255,0.1); }
+        .btn-copy { background: rgba(99, 102, 241, 0.1); border-color: rgba(129, 140, 248, 0.3); color: #e0e7ff; }
+        .btn-copy:hover { background: rgba(99, 102, 241, 0.25); }
+
+        /* RESULT CARDS */
+        #result-area { display: none; margin-top: 2.5rem; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 2rem; animation: slideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        
+        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 25px; }
+        .stat-card { background: rgba(255,255,255,0.02); padding: 12px 5px; border-radius: 12px; text-align: center; border: 1px solid rgba(255,255,255,0.03); box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: 0.3s; }
+        .stat-card:hover { background: rgba(255,255,255,0.05); transform: translateY(-2px); }
+        .stat-title { font-size: 0.55rem; color: #818cf8; margin-bottom: 5px; letter-spacing: 1px; text-transform: uppercase; font-weight: 700; }
+        .stat-val { font-size: 1.2rem; font-family: 'Cinzel', serif; font-weight: 700; color: #f8fafc; text-shadow: 0 0 10px rgba(255,255,255,0.2); }
+        
+        .desc-card { background: rgba(0,0,0,0.35); padding: 25px; border-radius: 16px; margin-bottom: 20px; border-left: 4px solid #6366f1; box-shadow: inset 0 0 20px rgba(0,0,0,0.5); }
+        .desc-card h3 { font-family: 'Cinzel', serif; font-size: 0.9rem; color: #a78bfa; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 2px; }
+        .desc-card p { font-size: 0.95rem; line-height: 1.7; color: #cbd5e1; font-weight: 300; }
+        .highlight { color: #e879f9; font-weight: 600; text-shadow: 0 0 8px rgba(232, 121, 249, 0.3); }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes shine { 0% { left: -100%; opacity: 0; } 20% { opacity: 1; } 100% { left: 200%; opacity: 0; } }
+        @keyframes shineTitle { 0% { background-position: 200% center; } 100% { background-position: -200% center; } }
+    </style>
+</head>
+<body>
+
+    <div id="cursor-glow"></div>
+    
+    <canvas id="cosmos-canvas"></canvas>
+    <div class="vignette"></div>
+
+    <div class="container-wrapper">
+        <div class="glass-panel" id="ui-card">
+            <h1>Destiny Aura</h1>
+            
+            <div class="input-group">
+                <label>Full Name</label>
+                <input type="text" id="username" placeholder="Your Exact Name">
+            </div>
+
+            <div class="input-group">
+                <label>Gender</label>
+                <select id="gender">
+                    <option value="" disabled selected>Select Gender</option>
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                    <option value="Non-Binary">Non-Binary</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>Date of Birth</label>
+                <div class="date-row">
+                    <select id="dob-day"><option value="" disabled selected>Day</option></select>
+                    <select id="dob-month">
+                        <option value="" disabled selected>Month</option>
+                        <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+                        <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+                        <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option><option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+                    </select>
+                    <select id="dob-year"><option value="" disabled selected>Year</option></select>
+                </div>
+            </div>
+
+            <button class="btn-reveal" onclick="reveal()">Reveal My Destiny</button>
+
+            <div id="result-area">
+                <div class="stat-grid">
+                    <div class="stat-card"><div class="stat-title">Psychic</div><div class="stat-val" id="r-psychic"></div></div>
+                    <div class="stat-card"><div class="stat-title">Destiny</div><div class="stat-val" id="r-destiny"></div></div>
+                    <div class="stat-card"><div class="stat-title">Element</div><div class="stat-val" id="r-element" style="font-size: 0.9rem; line-height: 1.5rem;"></div></div>
+                    <div class="stat-card"><div class="stat-title">Soul Urge</div><div class="stat-val" id="r-soul"></div></div>
+                    <div class="stat-card"><div class="stat-title">Persona</div><div class="stat-val" id="r-outer"></div></div>
+                    <div class="stat-card"><div class="stat-title">Cornerstone</div><div class="stat-val" id="r-letter"></div></div>
+                </div>
+                
+                <div class="desc-card" style="border-left-color: #60a5fa;">
+                    <h3>🧠 Core Essence (The Driver)</h3>
+                    <p id="t-personality"></p>
+                </div>
+                
+                <div class="desc-card" style="border-left-color: #f97316;">
+                    <h3>🔥 Elemental Activation</h3>
+                    <p id="t-elemental"></p>
+                </div>
+
+                <div class="desc-card" style="border-left-color: #a78bfa;">
+                    <h3>🎭 Soul vs Mask (Vibration)</h3>
+                    <p id="t-soulmask"></p>
+                </div>
+
+                <div class="desc-card" style="border-left-color: #f472b6;">
+                    <h3>❤️ Deep Compatibility</h3>
+                    <p id="t-love"></p>
+                </div>
+
+                <div class="desc-card" style="border-left-color: #facc15;">
+                    <h3>💎 Karmic Remedies</h3>
+                    <p id="t-gems"></p>
+                </div>
+
+                <div class="desc-card" style="border-left-color: #34d399;">
+                    <h3>🚀 Ultimate Life Path</h3>
+                    <p id="t-career"></p>
+                </div>
+
+                <div class="action-row">
+                    <button class="btn-action" onclick="shareResult()">✨ Share Result</button>
+                    <button class="btn-action btn-copy" onclick="copyResult()">📋 Copy Result</button>
+                </div>
+                <div style="height: 20px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* --- 0. POPULATE DATES --- */
+        const daySelect = document.getElementById('dob-day');
+        for(let i=1; i<=31; i++) { let opt = document.createElement('option'); opt.value = i; opt.innerHTML = i; daySelect.appendChild(opt); }
+        const yearSelect = document.getElementById('dob-year');
+        const currentYear = new Date().getFullYear();
+        for(let i=currentYear; i>=1950; i--) { let opt = document.createElement('option'); opt.value = i; opt.innerHTML = i; yearSelect.appendChild(opt); }
+
+        /* --- 1. OPTIMIZED VISUAL ENGINE + GOLDEN DUST + CONSTELLATIONS --- */
+        const canvas = document.getElementById('cosmos-canvas'); const ctx = canvas.getContext('2d'); let w, h;
+        const isMobile = window.innerWidth < 700;
+        const glow = document.getElementById('cursor-glow');
+        
+        let mouse = { x: 0, y: 0, realX: window.innerWidth/2, realY: window.innerHeight/2 }; 
+        let lastMouseTime = 0;
+        
+        window.addEventListener('mousemove', (e) => {
+            mouse.realX = e.clientX; mouse.realY = e.clientY;
+            glow.style.left = mouse.realX + 'px'; glow.style.top = mouse.realY + 'px';
+
+            const now = Date.now(); if(now - lastMouseTime < 20) return; lastMouseTime = now;
+            w = window.innerWidth; h = window.innerHeight;
+            mouse.x = (e.clientX / w) * 2 - 1; mouse.y = (e.clientY / h) * 2 - 1;
+            document.getElementById('ui-card').style.transform = `perspective(1000px) rotateX(${-mouse.y * 1.5}deg) rotateY(${mouse.x * 1.5}deg)`;
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            mouse.realX = e.touches[0].clientX; mouse.realY = e.touches[0].clientY;
+            glow.style.left = mouse.realX + 'px'; glow.style.top = mouse.realY + 'px';
+        }, {passive: true});
+
+        const STAR_COUNT = isMobile ? 80 : 180; 
+        const METEOR_COUNT = isMobile ? 1 : 3; 
+        const GALAXY_PARTICLES = isMobile ? 350 : 700; 
+        const DUST_COUNT = isMobile ? 40 : 80; 
+        
+        let stars = [], meteors = [], galaxyClouds = [], cosmicDust = [];
+
+        function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; initVisuals(); }
+
+        // Core Galaxy Particles (Purple/Indigo)
+        class GalaxyParticle {
+            constructor() {
+                this.baseCX = w * 0.75; this.baseCY = h * 0.25; 
+                this.angle = Math.random() * Math.PI * 2; 
+                this.radius = Math.pow(Math.random(), 2.5) * 550;
+                
+                const armCount = 4; 
+                const armOffset = (Math.floor(Math.random() * armCount) * (Math.PI * 2 / armCount));
+                this.spiralOffset = armOffset + (this.radius * 0.006);
+                
+                this.size = Math.random() * 2 + 0.5; 
+                this.speed = (Math.random() * 0.0002) + 0.0001;
+                
+                const distRatio = this.radius / 650;
+                if(distRatio < 0.2) this.color = 'rgba(255, 230, 200, 0.7)'; 
+                else if (distRatio < 0.6) this.color = 'rgba(200, 100, 255, 0.5)'; 
+                else this.color = 'rgba(100, 50, 200, 0.3)';
+            }
+            draw() {
+                this.angle += this.speed; 
+                const currentAngle = this.angle + this.spiralOffset;
+                let px = Math.cos(currentAngle) * this.radius; 
+                let py = Math.sin(currentAngle) * (this.radius * 0.6); 
+                
+                const x = this.baseCX + px - (mouse.x * 12); 
+                const y = this.baseCY + py - (mouse.y * 12);
+                
+                ctx.fillStyle = this.color; 
+                ctx.beginPath(); ctx.arc(x, y, this.size, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        // Cosmic Dust (Yellowish/Golden)
+        class DustCloud {
+            constructor() {
+                this.baseCX = w * 0.75; this.baseCY = h * 0.25; 
+                this.angle = Math.random() * Math.PI * 2;
+                this.radius = Math.random() * 450;
+                this.size = Math.random() * 60 + 30; 
+                this.speed = (Math.random() * 0.0001) + 0.00005;
+                // Warm Golden/Amber tints with ultra-low opacity
+                this.color = Math.random() > 0.5 ? 'rgba(255, 220, 150, 0.03)' : 'rgba(255, 200, 100, 0.03)';
+            }
+            draw() {
+                this.angle += this.speed;
+                let px = Math.cos(this.angle) * this.radius;
+                let py = Math.sin(this.angle) * (this.radius * 0.6);
+                
+                const x = this.baseCX + px - (mouse.x * 8); 
+                const y = this.baseCY + py - (mouse.y * 8);
+                
+                ctx.fillStyle = this.color;
+                ctx.beginPath(); ctx.arc(x, y, this.size, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        class Star {
+            constructor() { 
+                this.x = Math.random() * w; 
+                this.y = Math.random() * h; 
+                this.size = Math.random() * 1.5; 
+                this.baseAlpha = Math.random() * 0.5 + 0.2;
+            }
+            draw() { 
+                let alpha = this.baseAlpha;
+                
+                // Lens flare detail on largest stars
+                if (this.size > 1.2) {
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.5})`;
+                    ctx.lineWidth = 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(this.x - this.size*3, this.y); ctx.lineTo(this.x + this.size*3, this.y);
+                    ctx.moveTo(this.x, this.y - this.size*3); ctx.lineTo(this.x, this.y + this.size*3);
+                    ctx.stroke();
+                }
+
+                // Interactive Constellation line
+                let dist = Math.hypot(this.x - mouse.realX, this.y - mouse.realY);
+                if (dist < 120) {
+                    ctx.strokeStyle = `rgba(129, 140, 248, ${1 - dist/120})`; 
+                    ctx.lineWidth = 0.8;
+                    ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(mouse.realX, mouse.realY); ctx.stroke();
+                    alpha = 1; 
+                }
+
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`; 
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); 
+            }
+        }
+        
+        class Meteor {
+            constructor() { this.reset(); }
+            reset() { this.x = Math.random() * w + 300; this.y = Math.random() * -200; this.speed = Math.random() * 5 + 8; this.len = Math.random() * 150 + 100; }
+            update() { this.x -= this.speed * 1.2; this.y += this.speed; if(this.x < -300 || this.y > h + 300) this.reset(); }
+            draw() {
+                let dx = this.x - (mouse.x * 15); let dy = this.y - (mouse.y * 15);
+                let grad = ctx.createLinearGradient(dx, dy, dx + this.len, dy - this.len);
+                grad.addColorStop(0, "rgba(255,255,255,0.8)"); grad.addColorStop(1, "transparent"); 
+                ctx.strokeStyle = grad; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx + this.len, dy - this.len); ctx.stroke();
+            }
+        }
+
+        function initVisuals() {
+            stars = []; meteors = []; galaxyClouds = []; cosmicDust = [];
+            for(let i=0; i<STAR_COUNT; i++) stars.push(new Star());
+            for(let i=0; i<METEOR_COUNT; i++) meteors.push(new Meteor());
+            for(let i=0; i<GALAXY_PARTICLES; i++) galaxyClouds.push(new GalaxyParticle());
+            for(let i=0; i<DUST_COUNT; i++) cosmicDust.push(new DustCloud());
+        }
+
+        function animate() { 
+            ctx.clearRect(0, 0, w, h); 
+            
+            stars.forEach(s => s.draw()); 
+            
+            // Core Deep Glow
+            let gx = (w * 0.75) - (mouse.x * 12); let gy = (h * 0.25) - (mouse.y * 12);
+            let coreGrad = ctx.createRadialGradient(gx, gy, 0, gx, gy, 200);
+            coreGrad.addColorStop(0, "rgba(129, 140, 248, 0.15)");
+            coreGrad.addColorStop(0.4, "rgba(200, 100, 255, 0.05)");
+            coreGrad.addColorStop(1, "transparent");
+            ctx.fillStyle = coreGrad; ctx.beginPath(); ctx.arc(gx, gy, 200, 0, Math.PI*2); ctx.fill();
+
+            // Draw yellow/golden dust
+            cosmicDust.forEach(d => d.draw());
+
+            // Draw purple/indigo galaxy arms
+            galaxyClouds.forEach(p => p.draw()); 
+            
+            meteors.forEach(m => { m.update(); m.draw(); }); 
+            
+            requestAnimationFrame(animate); 
+        }
+        window.addEventListener('resize', resize); resize(); animate();
+
+        /* --- 2. DEEP NUMEROLOGY ENGINE --- */
+        function reduce(num) { let n = num; while (n > 9) { n = n.toString().split('').reduce((a, b) => parseInt(a) + parseInt(b), 0); } return n; }
+        
+        const nameMap = { a:1, i:1, j:1, q:1, y:1, b:2, k:2, r:2, c:3, g:3, l:3, s:3, d:4, m:4, t:4, e:5, h:5, n:5, x:5, u:6, v:6, w:6, o:7, z:7, f:8, p:8 };
+        function calcFull(name) { let sum=0; const cl=name.toLowerCase().replace(/[^a-z]/g, ''); for(let c of cl){ if(nameMap[c]) sum+=nameMap[c]; } return reduce(sum) || 0; }
+        function calcVowels(name) { let sum=0; const cl=name.toLowerCase().replace(/[^a-z]/g, ''); for(let c of cl){ if('aeiou'.includes(c) && nameMap[c]) sum+=nameMap[c]; } return reduce(sum) || 0; }
+        function calcCons(name) { let sum=0; const cl=name.toLowerCase().replace(/[^a-z]/g, ''); for(let c of cl){ if(!'aeiou'.includes(c) && nameMap[c]) sum+=nameMap[c]; } return reduce(sum) || 0; }
+
+        const elementDB = {
+            "Fire": "Your Fire element activates when you take charge. It drives transformation, courage, and burns away the old. When you feel stuck, you must physically move, lead a project, or sweat to recharge your aura. Stagnation is toxic to you.",
+            "Water": "Your Water element activates in silence and deep connection. It rules your powerful intuition, healing abilities, and emotional intelligence. When you feel drained, you must isolate, meditate, or be near natural bodies of water to cleanse your absorbed energy.",
+            "Earth": "Your Earth element activates when you build, organize, and create structure. It brings material wealth, stability, and incredible physical endurance. When you feel chaotic, you must get organized, touch nature, or focus on a rigid physical routine to ground yourself.",
+            "Air": "Your Air element activates during deep conversations, learning, and networking. It drives your intellect, adaptability, and rapid life changes. When you feel uninspired, you must travel, read deeply, or engage in stimulating philosophical debates to reset your mind."
+        };
+
+        const letterMeanings = {
+            'a': "Ambition & Courage. You don't wait for things to happen; you make them happen.",
+            'b': "Balance & Mediation. You value peace and are a natural mediator.",
+            'c': "Charisma. You are optimistic, expressive, and bring joy to others.",
+            'd': "Discipline. You build strong foundations and are highly reliable.",
+            'e': "Freedom. You are energetic, versatile, and hate being restricted.",
+            'f': "Family & Responsibility. You sacrifice a lot for the people you care about.",
+            'g': "Intellect. You are analytical and a deep, spiritual thinker.",
+            'h': "Success. You have great business sense and are destined for wealth.",
+            'i': "Idealism. You are compassionate and want to make the world better.",
+            'j': "Justice. You are ambitious, determined, and highly fair.",
+            'k': "Intuition. You have strong instincts and often know things instantly.",
+            'l': "Logic. You are mental, critical, and great at analyzing situations.",
+            'm': "Method. You are hardworking and don't mind long hours for goals.",
+            'n': "Novelty. You are imaginative, adaptable, and love new experiences.",
+            'o': "Order. You are protective and have high standards.",
+            'p': "Power. You are intellectual and have a commanding presence.",
+            'q': "Quest. You are a unique thinker with a mysterious aura.",
+            'r': "Realism. You carry immense power and unyielding energy.",
+            's': "Magnetism. You are intense, sharp, and attract people naturally.",
+            't': "Truth. You are cooperative, sensitive, and keep the peace.",
+            'u': "Understanding. You are lucky, artistic, and have a gift for words.",
+            'v': "Vision. You have big dreams and the power to manifest them.",
+            'w': "Willpower. You are creative and a naturally charismatic speaker.",
+            'x': "X-factor. You have a sensual, magnetic, and artistic personality.",
+            'y': "Youth. You are independent, stylish, and value your freedom.",
+            'z': "Zeal. You are optimistic and have a powerful, commanding presence."
+        };
+
+        const db = {
+            1: { planet: "Sun", el: "Fire", p: "The Pioneer. You are an aggressive leader, highly original, and commanding. You possess the archetype of royalty and absolutely despise being micromanaged or working under others. Your ego is your greatest strength and your greatest trap.", l: "You need a partner who is self-sufficient and respects your ultimate independence. You express love by providing and protecting, but clingy partners will drain your fire.", g: "Ruby (Sun). Gold. Lucky Days: Sun, Mon. Unlucky: Sat.", c: "CEO, Director, Govt Official, Owner. Your Karmic lesson is to lead without becoming a tyrant. Wealth skyrockets after 28." },
+            2: { planet: "Moon", el: "Water", p: "The Peacemaker. You are the ultimate diplomat—highly intuitive, artistic, and deeply emotional. You can sense the unspoken feelings in a room instantly. You are the glue that holds friend groups and families together.", l: "A die-hard romantic. You require deep, soul-level emotional connection. You are easily hurt by harsh words, so you need a gentle, protective listener.", g: "Pearl (Mon). Silver. Lucky Days: Mon, Fri. Unlucky: Tue.", c: "Artist, Doctor, Diplomat, Psychologist. Your Karmic lesson is to stop sacrificing your own happiness for others. Wealth comes via your intuition." },
+            3: { planet: "Jupiter", el: "Fire", p: "The Guru. Wise, endlessly optimistic, and an incredible communicator. You are disciplined but naturally become the life of the party. People are inexplicably drawn to you for advice and comfort.", l: "You require constant mental stimulation. Your soulmate must be intelligent, fun, and capable of deep philosophical debates. Boredom kills your relationships.", g: "Yellow Sapphire (Thu). Gold. Lucky Days: Thu, Tue. Unlucky: Wed.", c: "Lawyer, Advisor, Writer, Banker. Your Karmic lesson is to focus your scattered energy. Financial success flows to you naturally." },
+            4: { planet: "Rahu", el: "Air", p: "The Rebel. Practical, highly secretive, and a natural rule-breaker. You see the flaws in the world's systems and are here to build better ones. You are often misunderstood because you are years ahead of your time.", l: "You are complex. You need a patient, highly grounded partner to anchor you through the sudden, chaotic changes in your life. Extremely loyal once committed.", g: "Gomed (Sat). Alloy. Lucky Days: Sun, Mon, Sat. Unlucky: Tue.", c: "IT, Engineer, Scientist, Politician. Your Karmic lesson is to accept unexpected changes. Success often comes from foreign lands or tech." },
+            5: { planet: "Mercury", el: "Earth", p: "The Prince. Quick-witted, charming, and eternally youthful. You are a master of adaptation and can talk to anyone. However, you crave constant freedom and get bored of routines rapidly.", l: "You need a playmate and adventurer, not a warden. Jealousy or possessiveness will make you run away instantly. You seek a best friend first.", g: "Emerald (Wed). Gold. Lucky Days: Wed, Fri. Unlucky: Tue.", c: "Business, Media, Sales, Travel. Your Karmic lesson is mastering focus over distraction. Multiple income sources are expected." },
+            6: { planet: "Venus", el: "Water", p: "The Lover. Driven by beauty, luxury, aesthetics, and family. You have a massive magnetic charm that attracts people effortlessly. You are highly responsible and often act as the caretaker of your circle.", l: "You are the most romantic number. Home and family are your religion. You need an affectionate partner to build a visually beautiful and loving home with.", g: "Diamond (Fri). Silver. Lucky Days: Fri, Tue. Unlucky: Thu.", c: "Fashion, Cinema, Luxury, Medicine. Your Karmic lesson is learning to receive love, not just give it. Destined for a comfortable life." },
+            7: { planet: "Ketu", el: "Water", p: "The Mystic. Analytical, deeply spiritual, and introverted. You observe everything but say very little. You have strong psychic instincts and are a seeker of hidden, occult truths.", l: "You need an intellectual equal who respects your intense need for space and solitude. You despise overly dramatic, noisy, or shallow partners.", g: "Cat's Eye (Tue). Mixed. Lucky Days: Sun, Mon, Wed. Unlucky: Fri.", c: "Researcher, Detective, Spy, Occultist. Your Karmic lesson is finding faith over skepticism. Massive success comes in discovering hidden knowledge." },
+            8: { planet: "Saturn", el: "Earth", p: "The Judge. Serious, disciplined, and destined for ultimate material power. You are not 'lucky'—everything is earned through grit. You are highly organized and built to carry immense worldly responsibilities.", l: "You take love as seriously as a business contract. You need a loyal, highly ambitious partner for the long term. You show love through loyalty, not poetry.", g: "Blue Sapphire (Sat). Iron. Lucky Days: Sat, Fri. Unlucky: Sun.", c: "Tycoon, Judge, Builder, Real Estate. Your Karmic lesson is balancing material greed with spiritual duty. Massive wealth manifests in your 30s." },
+            9: { planet: "Mars", el: "Fire", p: "The Warrior. Energetic, highly courageous, and fiercely compassionate. You fight for the underdog and have a fiery, impulsive nature. You act entirely with your heart and cannot stand injustice.", l: "Passionate and intensely protective. You need a strong partner who can handle your fire without getting burned. You cannot be controlled.", g: "Red Coral (Tue). Copper. Lucky Days: Tue, Thu. Unlucky: Wed.", c: "Army, Athlete, Surgeon, Activist. Your Karmic lesson is controlling your temper and impulsivity. Destined to serve humanity and win battles." },
+            0: { planet: "Unknown", el: "Aether", p: "A mysterious force.", l: "Unknown.", g: "None.", c: "Unknown." } 
+        };
+
+        const traitMap = {
+            1: "Authoritative & Independent", 2: "Sensitive & Cooperative", 3: "Charismatic & Expressive", 
+            4: "Structured & Unconventional", 5: "Adventurous & Fast-paced", 6: "Loving & Magnetic", 
+            7: "Analytical & Spiritual", 8: "Powerful & Materialistic", 9: "Courageous & Humanitarian", 0: "Mysterious"
+        };
+
+        function getReportText() {
+            const n = document.getElementById('username').value.trim();
+            const p = document.getElementById('r-psychic').innerText;
+            const d = document.getElementById('r-destiny').innerText;
+            const el = document.getElementById('r-element').innerText;
+            const su = document.getElementById('r-soul').innerText;
+            const op = document.getElementById('r-outer').innerText;
+            return `🔮 Destiny Aura Decrypted for ${n} 🔮\n\n🧠 Core (Psychic): ${p}\n🚀 Path (Destiny): ${d}\n🔥 Element: ${el}\n❤️ Soul Urge: ${su}\n🎭 Outer Mask: ${op}\n\nDiscover the deep math behind your name: ${window.location.href}`;
+        }
+
+        function reveal() {
+            const name = document.getElementById('username').value.trim();
+            const dd = document.getElementById('dob-day').value;
+            const mm = document.getElementById('dob-month').value;
+            const yyyy = document.getElementById('dob-year').value;
+            const gender = document.getElementById('gender').value;
+
+            if(!name || !dd || !mm || !yyyy || !gender) return alert("Please fill all details to proceed.");
+
+            // 1. Math
+            const day = parseInt(dd);
+            const fullSum = reduce(day) + reduce(parseInt(mm)) + reduce(parseInt(yyyy));
+            
+            const psychic = reduce(day);
+            const destiny = reduce(fullSum);
+            const nameSum = calcFull(name);
+            const soulUrge = calcVowels(name);
+            const outerPersona = calcCons(name);
+            
+            const firstChar = name.charAt(0).toLowerCase();
+            const cornerStoneText = letterMeanings[firstChar] || "Unique and highly individualistic.";
+
+            // 2. Data Lookup
+            const pData = db[psychic] || db[0];
+            const dData = db[destiny] || db[0];
+            const eData = elementDB[pData.el];
+            
+            const soulText = traitMap[soulUrge] || traitMap[0];
+            const outerText = traitMap[outerPersona] || traitMap[0];
+
+            // 3. Inject UI
+            document.getElementById('r-psychic').innerText = psychic;
+            document.getElementById('r-destiny').innerText = destiny;
+            document.getElementById('r-element').innerText = pData.el;
+            document.getElementById('r-soul').innerText = soulUrge;
+            document.getElementById('r-outer').innerText = outerPersona;
+            document.getElementById('r-letter').innerText = firstChar.toUpperCase();
+
+            document.getElementById('t-personality').innerHTML = `<strong>Ruled by ${pData.planet}:</strong> ${pData.p}`;
+            document.getElementById('t-elemental').innerHTML = eData;
+            document.getElementById('t-soulmask').innerHTML = `
+                <strong>Soul Urge (Heart's Desire): ${soulUrge}</strong><br>
+                Deep down, your soul secretly craves to be <span class="highlight">${soulText.toLowerCase()}</span>. This is your truest motivation, calculated from your name's hidden vowels.<br><br>
+                <strong>Outer Persona (The Mask): ${outerPersona}</strong><br>
+                Before you even speak, the world instinctively judges you as <span class="highlight">${outerText.toLowerCase()}</span>. This is the aura you project outwardly, calculated from your consonants.<br><br>
+                <strong>The Cornerstone ('${firstChar.toUpperCase()}'):</strong> ${cornerStoneText}
+            `;
+            document.getElementById('t-love').innerHTML = `${pData.l} <br><br><strong>Vibrational Match:</strong> True compatibility occurs when you find a partner whose numbers harmonize with your Inner Drive (${psychic}) and Life Path (${destiny}).`;
+            document.getElementById('t-gems').innerHTML = pData.g;
+            document.getElementById('t-career').innerHTML = `<strong>Ultimate Destiny Path:</strong> ${dData.c} <br><br>While you approach life with the energy of Number ${psychic}, your ultimate life mission and karmic duty are guided entirely by Number ${destiny}. If your Name Vibration (${nameSum}) aligns with ${destiny}, profound success is guaranteed.`;
+
+            const res = document.getElementById('result-area');
+            res.style.display = 'block';
+            setTimeout(() => { res.scrollIntoView({ behavior: 'smooth' }); }, 100);
+        }
+
+        async function shareResult() {
+            const txt = getReportText();
+            if(navigator.share) {
+                try { await navigator.share({title:"Destiny Aura",text:txt,url:window.location.href}); } catch(e) {}
+            } else {
+                copyResult();
+            }
+        }
+
+        function copyResult() {
+            const txt = getReportText();
+            navigator.clipboard.writeText(txt).then(() => {
+                alert("📋 Report copied to clipboard!");
+            });
+        }
+    </script>
+</body>
+</html>
